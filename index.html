@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BiteDash // Premium Food Delivery Execution Terminal</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --bg-main: #04060f;
+            --bg-card: rgba(255, 255, 255, 0.02);
+            --border-glow: rgba(255, 255, 255, 0.06);
+            --primary-orange: #ff5e00;
+            --primary-neon: #ffaa00;
+            --success-green: #00ff87;
+            --text-light: #f3f4f6;
+            --text-gray: #8e9aa8;
+            --cart-width: 380px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', sans-serif; }
+        body { background-color: var(--bg-main); color: var(--text-light); height: 100vh; overflow: hidden; display: flex; }
+
+        /* --- SIDE NAVIGATION BAR --- */
+        aside {
+            width: 240px;
+            background: rgba(2, 3, 10, 0.7);
+            border-right: 1px solid var(--border-glow);
+            padding: 2rem 1.5rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        .brand { display: flex; align-items: center; gap: 10px; font-size: 1.5rem; font-weight: 800; letter-spacing: -1px; }
+        .brand i { color: var(--primary-orange); text-shadow: 0 0 15px var(--primary-orange); }
+        .brand span { color: var(--primary-neon); }
+
+        .menu-cluster { display: flex; flex-direction: column; gap: 8px; margin-top: 3rem; flex: 1; }
+        .menu-btn { display: flex; align-items: center; gap: 15px; padding: 14px; border-radius: 14px; color: var(--text-gray); background: transparent; border: none; width: 100%; text-align: left; font-weight: 600; font-size: 0.95rem; cursor: pointer; transition: all 0.3s; }
+        .menu-btn:hover, .menu-btn.active { color: #fff; background: var(--bg-card); border: 1px solid var(--border-glow); }
+        .menu-btn.active i { color: var(--primary-orange); }
+
+        /* --- MAIN DASHBOARD CONTENT AREA --- */
+        main { flex: 1; display: flex; flex-direction: column; overflow: hidden; position: relative; }
+        header { padding: 1.5rem 3rem; border-bottom: 1px solid var(--border-glow); display: flex; justify-content: space-between; align-items: center; background: rgba(4, 6, 15, 0.5); backdrop-filter: blur(12px); z-index: 10; }
+        
+        .search-wrapper { position: relative; width: 350px; }
+        .search-wrapper i { position: absolute; left: 15px; top: 50%; transform: translateY(-50%); color: var(--text-gray); }
+        .search-input { width: 100%; background: rgba(0,0,0,0.3); border: 1px solid var(--border-glow); padding: 12px 12px 12px 45px; border-radius: 30px; color: #fff; font-size: 0.95rem; outline: none; transition: border 0.3s; }
+        .search-input:focus { border-color: var(--primary-orange); }
+
+        .content-viewport { flex: 1; padding: 2.5rem 3rem; overflow-y: auto; display: none; }
+        .content-viewport.active { display: block; }
+
+        /* --- FOOD TILES & FILTERS --- */
+        .filter-ribbon { display: flex; gap: 12px; margin-bottom: 2rem; overflow-x: auto; padding-bottom: 5px; }
+        .filter-tag { padding: 10px 22px; background: var(--bg-card); border: 1px solid var(--border-glow); border-radius: 30px; font-size: 0.9rem; font-weight: 600; cursor: pointer; white-space: nowrap; transition: all 0.2s; color: var(--text-gray); }
+        .filter-tag:hover, .filter-tag.active { background: var(--primary-orange); color: #000; border-color: var(--primary-orange); }
+
+        .items-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 25px; }
+        .food-card { background: var(--bg-card); border: 1px solid var(--border-glow); border-radius: 24px; padding: 1.2rem; backdrop-filter: blur(8px); position: relative; display: flex; flex-direction: column; justify-content: space-between; transition: transform 0.3s, border-color 0.3s; }
+        .food-card:hover { transform: translateY(-5px); border-color: var(--primary-orange); }
+        
+        .img-placeholder { height: 150px; width: 100%; background: linear-gradient(135deg, #121626, #070914); border-radius: 18px; display: flex; align-items: center; justify-content: center; font-size: 3rem; margin-bottom: 1rem; position: relative; overflow: hidden; }
+        .img-placeholder::after { content: ''; position: absolute; width: 100%; height: 100%; background: radial-gradient(circle, rgba(255,94,0,0.1) 0%, transparent 70%); }
+        
+        .food-title { font-size: 1.15rem; font-weight: 700; margin-bottom: 5px; }
+        .food-meta { display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; color: var(--text-gray); margin-bottom: 1rem; }
+        .rating-badge { color: var(--primary-neon); font-weight: 700; }
+        
+        .price-row { display: flex; justify-content: space-between; align-items: center; }
+        .price-tag { font-size: 1.4rem; font-weight: 800; color: #fff; }
+        .add-cart-btn { background: var(--text-light); border: none; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: background 0.2s, transform 0.1s; }
+        .add-cart-btn:hover { background: var(--primary-orange); color: #000; transform: scale(1.05); }
+
+        /* --- CONSOLIDATED SIDE CART INTERFACE --- */
+        .cart-panel {
+            width: var(--cart-width);
+            background: rgba(3, 4, 10, 0.8);
+            border-left: 1px solid var(--border-glow);
+            display: flex;
+            flex-direction: column;
+            backdrop-filter: blur(20px);
+        }
+        .cart-header { padding: 1.5rem 2rem; border-bottom: 1px solid var(--border-glow); font-weight: 700; font-size: 1.2rem; display: flex; justify-content: space-between; align-items: center; }
+        .cart-count-badge { background: var(--primary-orange); color: #000; font-size: 0.8rem; padding: 2px 8px; border-radius: 10px; font-weight: 800; }
+        
+        .cart-items-stream { flex: 1; padding: 1.5rem 2rem; overflow-y: auto; display: flex; flex-direction: column; gap: 15px; }
+        .cart-item-node { background: rgba(255,255,255,0.01); border: 1px solid var(--border-glow); border-radius: 16px; padding: 12px; display: flex; gap: 12px; align-items: center; animation: slideIn 0.3s ease; }
+        @keyframes slideIn { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: translateX(0); } }
+
+        .cart-item-info { flex: 1; }
+        .cart-item-info h4 { font-size: 0.95rem; font-weight: 700; }
+        .cart-item-info p { font-size: 0.85rem; color: var(--primary-orange); font-weight: 600; margin-top: 2px; }
+        
+        .quantity-controller { display: flex; align-items: center; gap: 10px; background: rgba(0,0,0,0.4); padding: 5px 10px; border-radius: 20px; border: 1px solid var(--border-glow); }
+        .qty-btn { background: none; border: none; color: #fff; font-weight: 700; cursor: pointer; padding: 0 4px; }
+
+        .checkout-box { padding: 2rem; border-top: 1px solid var(--border-glow); background: rgba(0,0,0,0.2); }
+        .summary-line { display: flex; justify-content: space-between; font-size: 0.95rem; margin-bottom: 10px; color: var(--text-gray); }
+        .total-line { display: flex; justify-content: space-between; font-size: 1.3rem; font-weight: 800; border-top: 1px solid var(--border-glow); padding-top: 15px; margin-top: 15px; margin-bottom: 1.5rem; }
+        
+        .btn-checkout { width: 100%; padding: 16px; border: none; border-radius: 16px; background: linear-gradient(45deg, var(--primary-orange), var(--primary-neon)); color: #000; font-weight: 800; font-size: 1.05rem; cursor: pointer; transition: transform 0.2s, box-shadow 0.2s; }
+        .btn-checkout:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(255, 94, 0, 0.25); }
+
+        /* --- ACTIVE LIVE RUNTIME TRACKER MODAL --- */
+        .order-tracker-overlay { display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(4,6,15,0.95); z-index: 100; justify-content: center; align-items: center; }
+        .tracker-card { background: var(--bg-card); border: 1px solid var(--border-glow); border-radius: 28px; padding: 3rem; width: 100%; max-width: 550px; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,0.5); }
+        
+        .radar-pulse { width: 80px; height: 80px; background: rgba(0,255,135,0.1); border: 2px dashed var(--success-green); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 2rem; color: var(--success-green); margin: 0 auto 1.5rem; animation: rotateRadar 8s linear infinite; }
+        @keyframes rotateRadar { 100% { transform: rotate(360deg); } }
+
+        .pipeline-track { display: flex; justify-content: space-between; position: relative; margin: 2.5rem 0; }
+        .pipeline-track::before { content: ''; position: absolute; height: 3px; background: var(--border-glow); width: 100%; top: 15px; left: 0; z-index: 1; }
+        .pipeline-progress-bar { content: ''; position: absolute; height: 3px; background: var(--success-green); width: 33%; top: 15px; left: 0; z-index: 2; transition: width 2s ease; }
+        
+        .pipe-node { width: 32px; height: 32px; background: #121626; border: 2px solid var(--border-glow); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; z-index: 3; position: relative; }
+        .pipe-node.active { border-color: var(--success-green); background: var(--success-green); color: #000; box-shadow: 0 0 15px rgba(0,255,135,0.4); }
+
+        .empty-cart-view { text-align: center; color: var(--text-gray); margin-top: 5rem; font-size: 0.95rem; }
+        .empty-cart-view i { font-size: 3rem; margin-bottom: 1rem; color: var(--border-glow); display: block; }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--border-glow); border-radius: 10px; }
+    </style>
+</head>
+<body>
+
+    <aside>
+        <div>
+            <div class="brand">
+                <i class="fa-solid fa-pizza-slice"></i>
+                <div>Bite<span>Dash.</span></div>
+            </div>
+            
+            <div class="menu-cluster">
+                <button class="menu-btn active" onclick="navigateContext('explore-viewport', this)">
+                    <i class="fa-solid fa-compass"></i> Explore Kitchens
+                </button>
+                <button class="menu-btn" onclick="navigateContext('history-viewport', this)">
+                    <i class="fa-solid fa-clock-rotate-left"></i> Order Archives
+                </button>
+            </div>
+        </div>
+
+        <div style="border-top: 1px solid var(--border-glow); padding-top: 1.5rem; font-size: 0.85rem; color: var(--text-gray);">
+            Logged in: <strong style="color: #fff; display: block;">Manimozhi UI-Core</strong>
+        </div>
+    </aside>
+
+    <main>
+        <div class="order-tracker-overlay" id="trackerOverlaySystem">
+            <div class="tracker-card">
+                <div class="radar-pulse"><i class="fa-solid fa-satellite-dish"></i></div>
+                <h3 style="font-size: 1.6rem; font-weight:800;">Order Telemetry Acknowledged</h3>
+                <p style="color: var(--text-gray); font-size: 0.9rem; margin-top: 5px;" id="tracker-status-log">Routing matrix packet data straight to local merchant hubs...</p>
+                
+                <div class="pipeline-track">
+                    <div class="pipeline-progress-bar" id="liveProgressBarNode"></div>
+                    <div class="pipe-node active" id="step-node-1"><i class="fa-solid fa-check"></i></div>
+                    <div class="pipe-node" id="step-node-2">2</div>
+                    <div class="pipe-node" id="step-node-3">3</div>
+                </div>
+
+                <button class="menu-btn" style="text-align:center; background: var(--bg-card); display: inline-block; width: auto; padding: 12px 30px;" onclick="closeOrderTrackerSystem()">Return to Terminal Workspace</button>
+            </div>
+        </div>
+
+        <header>
+            <div class="search-wrapper">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="text" class="search-input" id="searchBarNode" placeholder="Query menu arrays or cuisines..." oninput="filterFoodCatalog()">
+            </div>
+            <div style="font-weight: 600; font-size: 0.9rem; color: var(--text-gray);"><i class="fa-solid fa-location-dot" style="color:var(--primary-orange)"></i> Krishnagiri Matrix Node</div>
+        </header>
+
+        <div id="explore-viewport" class="content-viewport active">
+            <div class="filter-ribbon">
+                <div class="filter-tag active" onclick="switchCategoryFilter('all', this)">All Collections</div>
+                <div class="filter-tag" onclick="switchCategoryFilter('burgers', this)">Premium Burgers</div>
+                <div class="filter-tag" onclick="switchCategoryFilter('pizza', this)">Stone-Baked Pizza</div>
+                <div class="filter-tag" onclick="switchCategoryFilter('desserts', this)">Artisanal Desserts</div>
+            </div>
+
+            <div class="items-grid" id="catalogGridHook">
+                </div>
+        </div>
+
+        <div id="history-viewport" class="content-viewport">
+            <h3 style="font-size: 1.5rem; font-weight: 700; margin-bottom: 1.5rem;">Historical System Allocations Log</h3>
+            <div id="historyLogsBox">
+                </div>
+        </div>
+    </main>
+
+    <div class="cart-panel">
+        <div class="cart-header">
+            <div>Execution Basket</div>
+            <span class="cart-count-badge" id="basketCounterLabel">0 Items</span>
+        </div>
+
+        <div class="cart-items-stream" id="cartItemsStreamHook">
+            <div class="empty-cart-view" id="emptyCartFallback">
+                <i class="fa-solid fa-basket-shopping"></i>
+                No functional items locked inside the execution frame.
+            </div>
+        </div>
+
+        <div class="checkout-box">
+            <div class="summary-line">
+                <span>Subtotal Calculations</span>
+                <span id="subtotalCostDisplay">$0.00</span>
+            </div>
+            <div class="summary-line">
+                <span>Network Delivery Fee</span>
+                <span id="networkFeeDisplay">$0.00</span>
+            </div>
+            <div class="total-line">
+                <span>Aggregate Cost</span>
+                <span id="aggregateTotalDisplay">$0.00</span>
+            </div>
+            <button class="btn-checkout" onclick="dispatchOrderPipeline()">Compile & Deploy Checkout</button>
+        </div>
+    </div>
+
+    <script>
+        // Centralized Application Matrix State Engine
+        let biteDashState = {
+            catalog: [
+                { id: "b1", name: "Hyper-Drive Double Beef", category: "burgers", price: 12.50, rating: 4.9, icon: "🍔", time: "15-20 mins" },
+                { id: "b2", name: "Cyber-Crunch Zinger Node", category: "burgers", price: 9.25, rating: 4.7, icon: "🍗", time: "10-15 mins" },
+                { id: "p1", name: "Quantum Neon Margherita", category: "pizza", price: 15.40, rating: 4.8, icon: "🍕", time: "20-25 mins" },
+                { id: "p2", name: "Stardust Smoky Pepperoni", category: "pizza", price: 18.90, rating: 4.9, icon: "🥓", time: "25-30 mins" },
+                { id: "d1", name: "ChurroByte Gold Glaze Duo", category: "desserts", price: 7.50, rating: 5.0, icon: "🍩", time: "5-10 mins" },
+                { id: "d2", name: "Aether Velvet Lava Node", category: "desserts", price: 8.00, rating: 4.6, icon: "🍰", time: "8-12 mins" }
+            ],
+            cart: [],
+            archives: [],
+            currentSelectedCategory: "all"
+        };
+
+        // DOM Initial Core Subroutine Handlers
+        document.addEventListener("DOMContentLoaded", () => {
+            renderFoodCatalogDOM(biteDashState.catalog);
+            pullArchiveStorageData();
+        });
+
+        // SPA Frame Routing Mechanics Mapping
+        function navigateContext(targetViewportId, controlNode) {
+            document.querySelectorAll(".content-viewport").forEach(vp => vp.classList.remove("active"));
+            document.querySelectorAll(".menu-btn").forEach(btn => btn.classList.remove("active"));
+
+            document.getElementById(targetViewportId).classList.add("active");
+            controlNode.classList.add("active");
+
+            if(targetViewportId === 'history-viewport') renderArchiveLogsDOM();
+        }
+
+        // Display List Builder Loop Implementation Grid
+        function renderFoodCatalogDOM(sourceDataArray) {
+            const gridHook = document.getElementById("catalogGridHook");
+            
+            if(sourceDataArray.length === 0) {
+                gridHook.innerHTML = `<div style="grid-column: span 3; text-align:center; color: var(--text-gray); padding:3rem;">No cuisine configurations match parameters.</div>`;
+                return;
+            }
+
+            gridHook.innerHTML = sourceDataArray.map(item => `
+                <div class="food-card">
+                    <div>
+                        <div class="img-placeholder">${item.icon}</div>
+                        <div class="food-title">${item.name}</div>
+                        <div class="food-meta">
+                            <span class="rating-badge"><i class="fa-solid fa-star"></i> ${item.rating}</span>
+                            <span><i class="fa-solid fa-clock"></i> ${item.time}</span>
+                        </div>
+                    </div>
+                    <div class="price-row">
+                        <span class="price-tag">$${item.price.toFixed(2)}</span>
+                        <button class="add-cart-btn" onclick="pushItemIntoCart('${item.id}')"><i class="fa-solid fa-plus"></i></button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Live Processing Input Filtration Engine
+        function filterFoodCatalog() {
+            const queryValue = document.getElementById("searchBarNode").value.toLowerCase();
+            let processPool = biteDashState.catalog;
+
+            if(biteDashState.currentSelectedCategory !== 'all') {
+                processPool = processPool.filter(item => item.category === biteDashState.currentSelectedCategory);
+            }
+
+            const matchedData = processPool.filter(item => item.name.toLowerCase().includes(queryValue));
+            renderFoodCatalogDOM(matchedData);
+        }
+
+        function switchCategoryFilter(targetCategory, triggerNode) {
+            document.querySelectorAll(".filter-tag").forEach(tag => tag.classList.remove("active"));
+            triggerNode.classList.add("active");
+            biteDashState.currentSelectedCategory = targetCategory;
+            filterFoodCatalog();
+        }
+
+        // Cart Data Control Routines Layer
+        function pushItemIntoCart(itemId) {
+            const matchObject = biteDashState.catalog.find(f => f.id === itemId);
+            const internalCartReference = biteDashState.cart.find(c => c.id === itemId);
+
+            if(internalCartReference) {
+                internalCartReference.quantity++;
+            } else {
+                biteDashState.cart.push({ ...matchObject, quantity: 1 });
+            }
+            recalculateCartCoreMetrics();
+        }
+
+        function alterCartQuantityNode(itemId, incrementFactor) {
+            const targetIndex = biteDashState.cart.findIndex(c => c.id === itemId);
+            if(targetIndex === -1) return;
+
+            biteDashState.cart[targetIndex].quantity += incrementFactor;
+            if(biteDashState.cart[targetIndex].quantity <= 0) {
+                biteDashState.cart.splice(targetIndex, 1);
+            }
+            recalculateCartCoreMetrics();
+        }
+
+        // Metrics Formula Recalculation Flow Matrix
+        function recalculateCartCoreMetrics() {
+            const cartStreamHook = document.getElementById("cartItemsStreamHook");
+            const fallbackNode = document.getElementById("emptyCartFallback");
+
+            let subtotalAggregated = 0;
+            let piecesCountAccumulator = 0;
+
+            if(biteDashState.cart.length === 0) {
+                cartStreamHook.innerHTML = "";
+                cartStreamHook.appendChild(fallbackNode);
+                document.getElementById("basketCounterLabel").innerText = "0 Items";
+                document.getElementById("subtotalCostDisplay").innerText = "$0.00";
+                document.getElementById("networkFeeDisplay").innerText = "$0.00";
+                document.getElementById("aggregateTotalDisplay").innerText = "$0.00";
+                return;
+            }
+
+            fallbackNode.remove();
+            
+            cartStreamHook.innerHTML = biteDashState.cart.map(item => {
+                subtotalAggregated += (item.price * item.quantity);
+                piecesCountAccumulator += item.quantity;
+
+                return `
+                    <div class="cart-item-node">
+                        <div style="font-size:1.8rem;">${item.icon}</div>
+                        <div class="cart-item-info">
+                            <h4>${item.name}</h4>
+                            <p>$${(item.price * item.quantity).toFixed(2)}</p>
+                        </div>
+                        <div class="quantity-controller">
+                            <button class="qty-btn" onclick="alterCartQuantityNode('${item.id}', -1)">-</button>
+                            <span style="font-weight:700; font-size:0.9rem;">${item.quantity}</span>
+                            <button class="qty-btn" onclick="alterCartQuantityNode('${item.id}', 1)">+</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            let evaluatedDeliveryCost = subtotalAggregated > 0 ? 3.50 : 0;
+            let completeGrossTotal = subtotalAggregated + evaluatedDeliveryCost;
+
+            document.getElementById("basketCounterLabel").innerText = `${piecesCountAccumulator} Elements`;
+            document.getElementById("subtotalCostDisplay").innerText = `$${subtotalAggregated.toFixed(2)}`;
+            document.getElementById("networkFeeDisplay").innerText = `$${evaluatedDeliveryCost.toFixed(2)}`;
+            document.getElementById("aggregateTotalDisplay").innerText = `$${completeGrossTotal.toFixed(2)}`;
+        }
+
+        // Multi-Step Checkout Simulation Processing Engine
+        function dispatchOrderPipeline() {
+            if(biteDashState.cart.length === 0) return alert("Basket arrays validation blank empty exception.");
+
+            document.getElementById("trackerOverlaySystem").style.display = "flex";
+
+            // Trigger algorithmic timed interval updates for pipeline animations simulation
+            setTimeout(() => {
+                document.getElementById("liveProgressBarNode").style.width = "66%";
+                document.getElementById("step-node-2").classList.add("active");
+                document.getElementById("tracker-status-log").innerText = "Merchant master chef assembling the matrix order block...";
+            }, 2500);
+
+            setTimeout(() => {
+                document.getElementById("liveProgressBarNode").style.width = "100%";
+                document.getElementById("step-node-3").classList.add("active");
+                document.getElementById("tracker-status-log").innerText = "Delivery agent data link established. En-route node transmission!";
+                
+                // Commit checked transaction directly to local persistent cache registers
+                archiveCurrentSessionOrder();
+            }, 5500);
+        }
+
+        function closeOrderTrackerSystem() {
+            // Reset state parameters
+            biteDashState.cart = [];
+            recalculateCartCoreMetrics();
+            
+            // Reset animations parameters UI elements manually
+            document.getElementById("liveProgressBarNode").style.width = "33%";
+            document.getElementById("step-node-2").classList.remove("active");
+            document.getElementById("step-node-3").classList.remove("active");
+            document.getElementById("tracker-status-log").innerText = "Routing matrix packet data straight to local merchant hubs...";
+            
+            document.getElementById("trackerOverlaySystem").style.display = "none";
+        }
+
+        // Persistent Logs Layer
+        function archiveCurrentSessionOrder() {
+            let compiledSummaryString = biteDashState.cart.map(c => `${c.name} (x${c.quantity})`).join(', ');
+            let financialQuantifierValue = document.getElementById("aggregateTotalDisplay").innerText;
+
+            let structuralLogNode = {
+                ticketId: "BITE-" + Math.floor(100000 + Math.random() * 900000),
+                manifest: compiledSummaryString,
+                cost: financialQuantifierValue,
+                date: new Date().toLocaleDateString() + " " + new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})
+            };
+
+            biteDashState.archives.unshift(structuralLogNode);
+            localStorage.setItem("BITEDASH_CORE_ARCHIVES", JSON.stringify(biteDashState.archives));
+        }
+
+        function renderArchiveLogsDOM() {
+            const containerBox = document.getElementById("historyLogsBox");
+            if(biteDashState.archives.length === 0) {
+                containerBox.innerHTML = `<div class="empty-cart-view"><i class="fa-solid fa-folder-closed"></i>No transaction allocation histories found in cached storage nodes.</div>`;
+                return;
+            }
+
+            containerBox.innerHTML = biteDashState.archives.map(log => `
+                <div style="background: var(--bg-card); border: 1px solid var(--border-glow); padding: 20px; border-radius: 18px; margin-bottom: 15px; display:flex; justify-content:space-between; align-items:center;">
+                    <div>
+                        <span style="font-family:monospace; color: var(--primary-orange); font-weight:700; font-size:0.85rem;">${log.ticketId}</span>
+                        <div style="font-weight:700; margin: 5px 0; font-size:1.05rem;">${log.manifest}</div>
+                        <small style="color:var(--text-gray); font-size:0.8rem;">Timestamp: ${log.date}</small>
+                    </div>
+                    <div style="font-size:1.4rem; font-weight:800; color: var(--success-green);">${log.cost}</div>
+                </div>
+            `).join('');
+        }
+
+        function pullArchiveStorageData() {
+            const rawStoredPayload = localStorage.getItem("BITEDASH_CORE_ARCHIVES");
+            if(rawStoredPayload) {
+                try {
+                    biteDashState.archives = JSON.parse(rawStoredPayload);
+                } catch(e) {
+                    biteDashState.archives = [];
+                }
+            }
+        }
+    </script>
+</body>
+</html>
